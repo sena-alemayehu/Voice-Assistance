@@ -1,0 +1,63 @@
+name: Build Vocax APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: the build only needs to read the repository.
+# No personal access token or secret is used anywhere in this workflow.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      # The android/ folder is not stored in git. Generate it fresh each time.
+      - name: Generate the Android project
+        run: flutter create --platforms=android --org com.vocax --project-name vocax .
+
+      # Adds permissions, app name, the app launcher (Kotlin) and the icons.
+      - name: Apply Vocax Android configuration
+        run: python3 tool/setup_android.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release --split-per-abi
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: vocax-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error

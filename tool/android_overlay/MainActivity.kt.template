@@ -1,0 +1,70 @@
+package {{PACKAGE}}
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Vocax's only custom native code: opening a short, fixed list of apps.
+ *
+ * - Only package names in allowedPackages are ever launched. The list is
+ *   generated from lib/core/constants/supported_apps.dart by
+ *   tool/setup_android.py, so it always matches the Dart side.
+ * - It only starts an app's normal launcher screen. No shell, no commands.
+ */
+class MainActivity : FlutterActivity() {
+
+    private val channelName = "vocax/launcher"
+
+    private val allowedPackages = setOf(
+        {{ALLOWED_PACKAGES}}
+    )
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "launchApp" -> {
+                        val packages = call.argument<List<String>>("packages") ?: emptyList()
+                        result.success(launchFirstInstalled(packages))
+                    }
+                    "openSystemSettings" -> result.success(openSystemSettings())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Launches the first installed package from [packages] that is allowed. */
+    private fun launchFirstInstalled(packages: List<String>): String {
+        for (pkg in packages) {
+            if (pkg !in allowedPackages) continue
+            val intent = packageManager.getLaunchIntentForPackage(pkg) ?: continue
+            return try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                "launched"
+            } catch (e: ActivityNotFoundException) {
+                "failed"
+            } catch (e: SecurityException) {
+                "failed"
+            }
+        }
+        return "not_installed"
+    }
+
+    private fun openSystemSettings(): String {
+        return try {
+            val intent = Intent(Settings.ACTION_SETTINGS)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            "launched"
+        } catch (e: ActivityNotFoundException) {
+            "failed"
+        }
+    }
+}
