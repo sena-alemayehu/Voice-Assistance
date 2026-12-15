@@ -55,7 +55,7 @@ class AppsScreen extends StatelessWidget {
                 crossAxisCount: 2,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
-                childAspectRatio: 0.8,
+                childAspectRatio: 0.72,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
@@ -99,19 +99,20 @@ class _AppCard extends StatelessWidget {
       label: command,
       child: VocaxCard(
         onTap: onTap,
+        padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 60,
-              height: 60,
+              width: 56,
+              height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: visual.color.withValues(alpha: 0.14),
               ),
-              child: Icon(visual.icon, color: visual.color, size: 32),
+              child: Icon(visual.icon, color: visual.color, size: 30),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Text(
               app.displayName,
               textAlign: TextAlign.center,
